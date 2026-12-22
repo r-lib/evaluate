@@ -1,5 +1,7 @@
 # evaluate (development version)
 
+* `evaluate()` now captures output and plots produced by `on.exit()` handlers when an error occurs (#251).
+
 # evaluate 1.0.5
 
 * Patch for ggplot2 4.0.0 support.
