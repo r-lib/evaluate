@@ -140,6 +140,47 @@ test_that("errors during printing are captured", {
   expect_output_types(ev, c("source", "error"))
 })
 
+test_that("on.exit() output is captured when an error occurs (#251)", {
+  f <- function() {
+    cat("Hello\n")
+    on.exit(cat("Bye\n"))
+    stop("Error")
+  }
+
+  ev <- evaluate("f()")
+  expect_output_types(ev, c("source", "text", "error", "text"))
+  expect_equal(ev[[2]], "Hello\n")
+  expect_equal(ev[[4]], "Bye\n")
+
+  # Captured under the failing expression rather than leaking to the next one
+  ev_next <- evaluate("f()\n1")
+  expect_output_types(
+    ev_next,
+    c("source", "text", "error", "text", "source", "text")
+  )
+  expect_equal(ev_next[[4]], "Bye\n")
+  expect_equal(ev_next[[6]], "[1] 1\n")
+
+  # Also captured when stop_on_error = 1L
+  ev_stop <- evaluate("f()\n1", stop_on_error = 1L)
+  expect_output_types(ev_stop, c("source", "text", "error", "text"))
+  expect_equal(ev_stop[[4]], "Bye\n")
+})
+
+test_that("on.exit() plots are captured when an error occurs (#251)", {
+  f <- function() {
+    plot(1)
+    on.exit(plot(2))
+    stop("Error")
+  }
+
+  ev <- evaluate("f()\n1")
+  expect_output_types(
+    ev,
+    c("source", "plot", "error", "plot", "source", "text")
+  )
+})
+
 test_that("Error can be entraced and correctly handled in outputs", {
   skip_if_not_installed("rlang")
   skip_if_not_installed("knitr")
