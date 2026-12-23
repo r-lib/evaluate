@@ -211,7 +211,7 @@ test_that("Error can be entraced and correctly handled in outputs", {
     out,
     name = 'stop-error-trace-trim.txt',
     transform = function(lines) {
-      gsub("\\s*at evaluate/R/.*\\.R(:\\d+)*", "", lines)
+      sub(" +at .+/R/[^/]+\\.R(:[0-9]+)+$", "", lines)
     }
   )
 
