@@ -54,6 +54,10 @@ jobs:
         with:
           r-version: ${{ matrix.config.r }}
 
+      - name: Install Rtools
+        if: runner.os == 'Windows'
+        run: rig rtools add
+
       - name: Install check dependencies
         run: rig pkg install --no-install-self --dev . rcmdcheck
 
