@@ -251,33 +251,32 @@ test_that("Error can be entraced and correctly handled in outputs", {
   )
   callr::rscript(rscript, fail_on_status = FALSE, show = FALSE, stderr = out)
   expect_snapshot_file(out, name = 'rmd-abort-error.txt')
-
-  # The sewed fixture sets the backtrace option; don't let it leak to later tests.
   withr::local_options(rlang_backtrace_on_error_report = NULL)
-  withr::with_options(list(options(knitr.chunk.error = TRUE)), {
-    expect_snapshot_file(
-      knitr::knit(
-        test_path("resources/with-stop-error-auto-entrace.Rmd"),
-        output = out,
-        quiet = TRUE
-      ),
-      name = "rmd-stop-error.md"
-    )
-    expect_snapshot_file(
-      knitr::knit(
-        test_path("resources/with-stop-error-sewed.Rmd"),
-        output = out,
-        quiet = TRUE
-      ),
-      name = "rmd-stop-error-entrace-sewed.md"
-    )
-    expect_snapshot_file(
-      knitr::knit(
-        test_path("resources/with-abort-error.Rmd"),
-        output = out,
-        quiet = TRUE
-      ),
-      name = "rmd-abort-error.md"
-    )
-  })
+  expect_snapshot_file(
+    knitr::knit(
+      test_path("resources/with-stop-error-auto-entrace.Rmd"),
+      output = out,
+      quiet = TRUE
+    ),
+    name = "rmd-stop-error.md"
+  )
+
+  # Test that we can get a full backtrace
+  local_options(rlang_backtrace_on_error_report = "full")
+  expect_snapshot_file(
+    knitr::knit(
+      test_path("resources/with-stop-error-sewed.Rmd"),
+      output = out,
+      quiet = TRUE
+    ),
+    name = "rmd-stop-error-entrace-sewed.md"
+  )
+  expect_snapshot_file(
+    knitr::knit(
+      test_path("resources/with-abort-error.Rmd"),
+      output = out,
+      quiet = TRUE
+    ),
+    name = "rmd-abort-error.md"
+  )
 })
