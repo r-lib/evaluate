@@ -142,7 +142,7 @@ test_that("errors during printing are captured", {
 
 test_that("Error can be entraced and correctly handled in outputs", {
   skip_if_not_installed("rlang")
-  skip_if_not_installed("knitr")
+  skip_if_not_installed("knitr", "1.52")
   skip_if_not_installed("callr")
   skip_on_cran()
 
@@ -252,7 +252,8 @@ test_that("Error can be entraced and correctly handled in outputs", {
   callr::rscript(rscript, fail_on_status = FALSE, show = FALSE, stderr = out)
   expect_snapshot_file(out, name = 'rmd-abort-error.txt')
 
-  # Checking error captured in cell output in rmarkdown and knitr context
+  # The sewed fixture sets the backtrace option; don't let it leak to later tests.
+  withr::local_options(rlang_backtrace_on_error_report = NULL)
   withr::with_options(list(options(knitr.chunk.error = TRUE)), {
     expect_snapshot_file(
       knitr::knit(
@@ -260,14 +261,7 @@ test_that("Error can be entraced and correctly handled in outputs", {
         output = out,
         quiet = TRUE
       ),
-      name = "rmd-stop-error.md",
-      transform = function(lines) {
-        # Normalize the newer two-line error format to the snapshot's format.
-        i <- which(lines == "## Error in `h()`:")
-        i <- i[lines[i + 1L] %in% "## ! !"]
-        lines[i] <- "## Error in h(): !"
-        lines[!seq_along(lines) %in% (i + 1L)]
-      }
+      name = "rmd-stop-error.md"
     )
     expect_snapshot_file(
       knitr::knit(

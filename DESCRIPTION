@@ -28,7 +28,7 @@ Suggests:
     callr,
     covr,
     ggplot2 (>= 3.3.6),
-    knitr,
+    knitr (>= 1.52),
     lattice,
     methods,
     pkgload,
