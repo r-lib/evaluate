@@ -21,6 +21,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Hadley Wickham \email{hadley@posit.co}
   \item Yihui Xie (\href{https://orcid.org/0000-0003-0645-5666}{ORCID})
 }
 
