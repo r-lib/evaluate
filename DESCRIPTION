@@ -28,12 +28,12 @@ Suggests:
     callr,
     covr,
     ggplot2 (>= 3.3.6),
+    knitr,
     lattice,
     methods,
     pkgload,
     ragg (>= 1.4.0),
     rlang (>= 1.1.5),
-    knitr,
     testthat (>= 3.0.0),
     withr
 Config/Needs/website: tidyverse/tidytemplate
