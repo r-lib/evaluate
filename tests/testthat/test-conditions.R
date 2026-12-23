@@ -260,7 +260,14 @@ test_that("Error can be entraced and correctly handled in outputs", {
         output = out,
         quiet = TRUE
       ),
-      name = "rmd-stop-error.md"
+      name = "rmd-stop-error.md",
+      transform = function(lines) {
+        # Normalize the newer two-line error format to the snapshot's format.
+        i <- which(lines == "## Error in `h()`:")
+        i <- i[lines[i + 1L] %in% "## ! !"]
+        lines[i] <- "## Error in h(): !"
+        lines[!seq_along(lines) %in% (i + 1L)]
+      }
     )
     expect_snapshot_file(
       knitr::knit(
