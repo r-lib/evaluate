@@ -161,6 +161,8 @@ evaluate <- function(
       eval_continue = function() TRUE,
       eval_stop = function() FALSE
     )
+    # Capture output/plots emitted by on.exit() during stack unwinding
+    watcher$capture_plot_and_output()
     watcher$check_devices()
 
     if (!continue) {
