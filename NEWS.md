@@ -1,5 +1,8 @@
 # evaluate (development version)
 
+* Top-level `on.exit()` handlers now run at the end of `evaluate()`, and a
+  top-level `return()` stops evaluation without printing its return value (#222).
+
 * `evaluate()` now captures output and plots produced by `on.exit()` handlers when an error occurs (#251).
 
 # evaluate 1.0.5

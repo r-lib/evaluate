@@ -112,22 +112,12 @@ evaluate <- function(
   }
 
   parsed <- parse_all(input, filename = filename)
-  # "Transpose" parsed so we get a list that's easier to iterate over
-  tles <- Map(
-    function(src, exprs) list(src = src, exprs = exprs),
-    parsed$src,
-    parsed$expr
-  )
 
   if (is.list(envir)) {
     envir <- list2env(envir, parent = enclos %||% parent.frame())
   }
   local_inject_funs(envir)
-
-  if (is.null(getOption("rlang_trace_top_env"))) {
-    # If not already set, indicate the top environment to trim traceback
-    options(rlang_trace_top_env = envir)
-  }
+  local_trace_top_env(envir, from = NULL)
 
   # Handlers for warnings, errors and messages
   user_handlers <- output_handler$calling_handlers
@@ -140,40 +130,72 @@ evaluate <- function(
   # The user's condition handlers have priority over ours
   handlers <- c(user_handlers, evaluate_handlers)
 
-  for (tle in tles) {
-    watcher$push_source(tle$src, tle$exprs)
+  # Evaluate one expression, capture its output, and pass its value to the handler.
+  eval_expression <- function(code) {
+    frame <- environment()
+    # Keep the traceback boundary at user code. The promise is forced in
+    # `envir`, but this eval() frame belongs to the callback, not the chunk.
+    local_trace_top_env(frame, from = envir)
+    ev <- withVisible(eval(quote(code), frame))
+    watcher$capture_plot_and_output()
+    watcher$print_value(ev$value, ev$visible, envir)
+  }
+  expression_calls <- lapply(parsed$expr, function(exprs) {
+    lapply(exprs, function(expr) as.call(list(eval_expression, expr)))
+  })
+
+  # Record the source for one top-level input. If an error is recoverable,
+  # skip the rest of that input and resume at the next one.
+  eval_tle <- function(src, exprs, ...) {
+    watcher$push_source(src, exprs)
     if (debug || log_echo) {
-      cat_line(tle$src, file = stderr())
+      cat_line(src, file = stderr())
     }
 
-    continue <- withRestarts(
-      with_handlers(
-        {
-          for (expr in tle$exprs) {
-            ev <- withVisible(eval(expr, envir))
-            watcher$capture_plot_and_output()
-            watcher$print_value(ev$value, ev$visible, envir)
-          }
-          TRUE
-        },
-        handlers
-      ),
-      eval_continue = function() TRUE,
-      eval_stop = function() FALSE
-    )
+    withRestarts(list(...), eval_continue = function() NULL)
     # Capture output/plots emitted by on.exit() during stack unwinding
     watcher$capture_plot_and_output()
     watcher$check_devices()
-
-    if (!continue) {
-      break
-    }
   }
+  tle_calls <- as.expression(Map(
+    function(src, exprs, calls) as.call(c(list(eval_tle, src, exprs), calls)),
+    parsed$src,
+    parsed$expr,
+    expression_calls
+  ))
+
+  # Evaluate the whole chunk in one context so `on.exit()` and `return()`
+  # apply to the chunk. The callbacks force user code as promises in `envir`
+  # instead of creating a new eval() context for each expression.
+  withRestarts(
+    with_handlers(eval(tle_calls, envir), handlers),
+    eval_continue = function() NULL,
+    eval_stop = function() NULL
+  )
+  watcher$capture_plot_and_output()
+  watcher$check_devices()
 
   # Always capture last plot, even if incomplete
   watcher$capture_plot(TRUE)
 
   watcher$get()
+}
+
+local_trace_top_env <- function(top, from, frame = parent.frame()) {
+  if (!identical(getOption("rlang_trace_top_env"), from)) {
+    return(invisible())
+  }
+
+  old <- options(rlang_trace_top_env = top)
+  defer(
+    {
+      # Don't undo an explicit change made by evaluated code.
+      if (identical(getOption("rlang_trace_top_env"), top)) {
+        options(old)
+      }
+    },
+    frame = frame
+  )
 }
 
 check_stop_on_error <- function(x) {

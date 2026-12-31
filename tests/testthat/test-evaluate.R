@@ -90,6 +90,56 @@ test_that("multiple expressions on one line can get printed as expected", {
   expect_output_types(ev, c("source", "text", "text"))
 })
 
+test_that("on.exit() runs at the end of evaluation", {
+  ev <- evaluate(c("on.exit(print('bye'))", "print('hi')"))
+  expect_output_types(ev, c("source", "source", "text", "text"))
+  expect_equal(ev[[3]], "[1] \"hi\"\n")
+  expect_equal(ev[[4]], "[1] \"bye\"\n")
+})
+
+test_that("return() stops evaluation without printing its value", {
+  ev <- evaluate(c("1 + 1", "return(3); stop('unreachable')", "2 + 2"))
+  expect_output_types(ev, c("source", "text", "source"))
+  expect_equal(ev[[2]], "[1] 2\n")
+})
+
+test_that("return() runs exit code in the supplied environment", {
+  env <- new.env()
+  ev <- evaluate(
+    c(
+      "on.exit(message(x))",
+      "x <- 'bye'; if (TRUE) base::return()",
+      "x <- 'no'"
+    ),
+    envir = env
+  )
+  expect_output_types(ev, c("source", "source", "message"))
+  expect_equal(conditionMessage(ev[[3]]), "bye\n")
+  expect_equal(env$x, "bye")
+})
+
+test_that("chunk exit code runs after evaluation stops on an error", {
+  ev <- evaluate(
+    c("on.exit(cat('bye\\n'))", "stop('error')", "cat('unreachable')"),
+    stop_on_error = 1L
+  )
+  expect_output_types(ev, c("source", "source", "error", "text"))
+  expect_equal(ev[[4]], "bye\n")
+})
+
+test_that("the default traceback boundary is scoped to evaluation", {
+  local_options(rlang_trace_top_env = NULL)
+  evaluate("1")
+  expect_null(getOption("rlang_trace_top_env"))
+})
+
+test_that("evaluated code can set its own traceback boundary", {
+  local_options(rlang_trace_top_env = NULL)
+  top <- new.env()
+  evaluate("options(rlang_trace_top_env = top)")
+  expect_identical(getOption("rlang_trace_top_env"), top)
+})
+
 test_that("multiple lines of comments do not lose the terminating \\n", {
   ev <- evaluate("# foo\n#bar")
   expect_output_types(ev, c("source", "source"))
