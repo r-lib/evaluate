@@ -53,7 +53,10 @@ with_handlers <- function(code, handlers) {
 }
 
 sanitize_call <- function(cnd) {
-  if (identical(cnd$call, quote(eval(expr, envir)))) {
+  if (
+    identical(cnd$call, quote(eval(tle_calls, envir))) ||
+      identical(cnd$call, quote(eval(quote(code), frame)))
+  ) {
     cnd$call <- NULL
   }
 
