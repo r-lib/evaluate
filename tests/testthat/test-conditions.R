@@ -142,7 +142,7 @@ test_that("errors during printing are captured", {
 
 test_that("Error can be entraced and correctly handled in outputs", {
   skip_if_not_installed("rlang")
-  skip_if_not_installed("knitr")
+  skip_if_not_installed("knitr", "1.52")
   skip_if_not_installed("callr")
   skip_on_cran()
 
@@ -211,7 +211,7 @@ test_that("Error can be entraced and correctly handled in outputs", {
     out,
     name = 'stop-error-trace-trim.txt',
     transform = function(lines) {
-      gsub("\\s*at evaluate/R/.*\\.R(:\\d+)*", "", lines)
+      sub(" +at .+/R/[^/]+\\.R(:[0-9]+)+$", "", lines)
     }
   )
 
@@ -251,32 +251,32 @@ test_that("Error can be entraced and correctly handled in outputs", {
   )
   callr::rscript(rscript, fail_on_status = FALSE, show = FALSE, stderr = out)
   expect_snapshot_file(out, name = 'rmd-abort-error.txt')
+  withr::local_options(rlang_backtrace_on_error_report = NULL)
+  expect_snapshot_file(
+    knitr::knit(
+      test_path("resources/with-stop-error-auto-entrace.Rmd"),
+      output = out,
+      quiet = TRUE
+    ),
+    name = "rmd-stop-error.md"
+  )
 
-  # Checking error captured in cell output in rmarkdown and knitr context
-  withr::with_options(list(options(knitr.chunk.error = TRUE)), {
-    expect_snapshot_file(
-      knitr::knit(
-        test_path("resources/with-stop-error-auto-entrace.Rmd"),
-        output = out,
-        quiet = TRUE
-      ),
-      name = "rmd-stop-error.md"
-    )
-    expect_snapshot_file(
-      knitr::knit(
-        test_path("resources/with-stop-error-sewed.Rmd"),
-        output = out,
-        quiet = TRUE
-      ),
-      name = "rmd-stop-error-entrace-sewed.md"
-    )
-    expect_snapshot_file(
-      knitr::knit(
-        test_path("resources/with-abort-error.Rmd"),
-        output = out,
-        quiet = TRUE
-      ),
-      name = "rmd-abort-error.md"
-    )
-  })
+  # Test that we can get a full backtrace
+  local_options(rlang_backtrace_on_error_report = "full")
+  expect_snapshot_file(
+    knitr::knit(
+      test_path("resources/with-stop-error-sewed.Rmd"),
+      output = out,
+      quiet = TRUE
+    ),
+    name = "rmd-stop-error-entrace-sewed.md"
+  )
+  expect_snapshot_file(
+    knitr::knit(
+      test_path("resources/with-abort-error.Rmd"),
+      output = out,
+      quiet = TRUE
+    ),
+    name = "rmd-abort-error.md"
+  )
 })

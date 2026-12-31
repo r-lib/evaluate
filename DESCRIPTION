@@ -28,16 +28,16 @@ Suggests:
     callr,
     covr,
     ggplot2 (>= 3.3.6),
+    knitr (>= 1.52),
     lattice,
     methods,
     pkgload,
     ragg (>= 1.4.0),
     rlang (>= 1.1.5),
-    knitr,
     testthat (>= 3.0.0),
     withr
 Config/Needs/website: tidyverse/tidytemplate
 Config/testthat/edition: 3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
+Config/roxygen2/version: 8.1.1
