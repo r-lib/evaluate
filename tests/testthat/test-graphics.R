@@ -265,6 +265,8 @@ test_that("checks its input", {
 })
 
 test_that("can capture new graphics features (compositing operators) (#238)", {
+  # Compositing operators were introduced in R 4.2
+  skip_if_not(getRversion() >= "4.2.0")
   # `pdf(NULL)` may segfault or throw warning
   skip_if_not_installed("ragg", "1.3.3.9000")
   # some buglet in grid
