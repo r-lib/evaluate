@@ -19,6 +19,8 @@ Useful links:
 
 Authors:
 
+- Hadley Wickham <hadley@posit.co>
+
 - Yihui Xie ([ORCID](https://orcid.org/0000-0003-0645-5666))
 
 Other contributors:
