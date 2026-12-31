@@ -36,7 +36,7 @@ function call, \code{expr} will be length 1.
 have length two or more.
 }
 
-The expressions have their srcrefs removed.
+Non-empty expressions retain source references to the original input.
 
 If there are syntax errors in \code{x} and \code{allow_error = TRUE}, the data
 frame will have an attribute \code{PARSE_ERROR} that stores the error object.

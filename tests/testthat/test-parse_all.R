@@ -38,11 +38,27 @@ test_that("a character vector is equivalent to a multi-line string", {
 })
 
 test_that("recombines multi-expression TLEs", {
-  expect_equal(parse_all("1;2;3")$expr[[1]], expression(1, 2, 3))
-  expect_equal(parse_all("1+\n2;3")$expr[[1]], expression(1 + 2, 3))
+  expect_equal(removeSource(parse_all("1;2;3")$expr[[1]]), expression(1, 2, 3))
   expect_equal(
-    parse_all("1+\n2;3+\n4; 5")$expr[[1]],
+    removeSource(parse_all("1+\n2;3")$expr[[1]]),
+    expression(1 + 2, 3)
+  )
+  expect_equal(
+    removeSource(parse_all("1+\n2;3+\n4; 5")$expr[[1]]),
     expression(1 + 2, 3 + 4, 5)
+  )
+})
+
+test_that("grouped expressions retain source references to the original input", {
+  out <- parse_all(c("a", "# comment", "b; c"), filename = "example.R")
+  expr <- out$expr[[3]]
+
+  expect_equal(lapply(attr(expr, "srcref"), as.character), list("b", "c"))
+  expect_equal(vapply(attr(expr, "srcref"), `[[`, integer(1), 1), c(3L, 3L))
+  expect_equal(attr(expr, "srcfile")$filename, "example.R")
+  expect_equal(
+    as.character(attr(expr, "wholeSrcref")),
+    c("a", "# comment", "b; c")
   )
 })
 
@@ -52,11 +68,8 @@ test_that("re-integrates lines without expressions", {
 })
 
 test_that("expr is always an expression", {
-  expect_equal(parse_all("#")$expr[[1]], expression())
-  expect_equal(parse_all("1")$expr[[1]], expression(1))
-  expect_equal(parse_all("1;2")$expr[[1]], expression(1, 2))
-
   parsed <- parse_all("#\n1\n1;2")
+  expect_true(all(vapply(parsed$expr, is.expression, logical(1))))
   expect_equal(lengths(parsed$expr), c(0, 1, 2))
 })
 
@@ -74,7 +87,7 @@ test_that("double quotes in Chinese characters not destroyed", {
 
   out <- parse_all(c("1+1", '"你好"'))
   expect_equal(out$src[[2]], '"你好"\n')
-  expect_equal(out$expr[[2]], expression("你好"))
+  expect_equal(removeSource(out$expr[[2]]), expression("你好"))
 })
 
 test_that("multibyte characters are parsed correctly", {
@@ -90,7 +103,7 @@ test_that("multibyte characters are parsed correctly", {
 test_that("can parse a call", {
   out <- parse_all(quote(f(a, b, c)))
   expect_equal(out$src, "f(a, b, c)\n")
-  expect_equal(out$expr, list(expression(f(a, b, c))))
+  expect_equal(lapply(out$expr, removeSource), list(expression(f(a, b, c))))
 })
 
 test_that("can parse a connection", {
@@ -101,7 +114,10 @@ test_that("can parse a connection", {
   out <- parse_all(con)
 
   expect_equal(out$src, c("# 1\n", "1 + 1\n"))
-  expect_equal(out$expr, list(expression(), expression(1 + 1)))
+  expect_equal(
+    lapply(out$expr, removeSource),
+    list(expression(), expression(1 + 1))
+  )
 
   # Doesn't leave any connections around
   expect_equal(getAllConnections(), cur_cons)
@@ -113,7 +129,10 @@ test_that("can parse a function", {
     1 + 1
   })
   expect_equal(out$src, c("# Hi\n", "1 + 1\n"))
-  expect_equal(out$expr, list(expression(), expression(1 + 1)))
+  expect_equal(
+    lapply(out$expr, removeSource),
+    list(expression(), expression(1 + 1))
+  )
 })
 
 # find_function_body -----------------------------------------------------------

@@ -3,7 +3,7 @@ Error in `h()`:
 Backtrace:
     x
  1. \-global f()
- 2.   \-global g()
- 3.     \-global h()
+ 2.   \-global g() at <filename>:1:6
+ 3.     \-global h() at <filename>:2:6
 Execution halted
 Ran 8/8 deferred expressions

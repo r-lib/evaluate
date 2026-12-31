@@ -28,7 +28,7 @@
 #' * If `src` contains multiple expressions separated by `;`, `expr` will
 #'   have length two or more.
 #'
-#' The expressions have their srcrefs removed.
+#' Non-empty expressions retain source references to the original input.
 #'
 #' If there are syntax errors in `x` and `allow_error = TRUE`, the data
 #' frame will have an attribute `PARSE_ERROR` that stores the error object.
@@ -101,12 +101,17 @@ parse_all.character <- function(x, filename = NULL, allow_error = FALSE) {
 
   # parse() splits TLEs that use ; into multiple expressions so we
   # join together expressions that overlaps on the same line(s)
+  whole_srcref <- attr(exprs, "wholeSrcref", exact = TRUE)
   line_group <- cumsum(is_new_line(pos$start, pos$end))
   tles <- lapply(split(pos, line_group), function(p) {
     n <- nrow(p)
+    # Subsetting preserves per-expression srcrefs but drops these attributes.
+    expr <- p$exprs
+    attr(expr, "srcfile") <- src
+    attr(expr, "wholeSrcref") <- whole_srcref
     data.frame(
       src = paste(x[p$start[1]:p$end[n]], collapse = "\n"),
-      expr = I(list(p$exprs)),
+      expr = I(list(expr)),
       line = p$start[1]
     )
   })
@@ -135,7 +140,7 @@ parse_all.character <- function(x, filename = NULL, allow_error = FALSE) {
     res$src <- character()
   }
 
-  res$expr <- lapply(res$expr, removeSource)
+  res$expr <- unclass(res$expr)
 
   rownames(res) <- NULL
   res

@@ -15,6 +15,19 @@ test_that("can evaluate expressions of all lengths", {
   expect_no_error(evaluate(source))
 })
 
+test_that("evaluated functions retain source references", {
+  source <- "function(x, y) {\n  # A comment\n  x + y\n}"
+  env <- new.env()
+  out <- evaluate(
+    c(paste0("f <- ", source), 'attr(f, "srcref")'),
+    envir = env
+  )
+
+  expect_output_types(out, c("source", "source", "text"))
+  expect_equal(out[[3]], paste0(source, "\n"))
+  expect_s3_class(attr(body(env$f), "wholeSrcref"), "srcref")
+})
+
 test_that("log_echo causes output to be immediately written to stderr()", {
   f <- function() {
     1
