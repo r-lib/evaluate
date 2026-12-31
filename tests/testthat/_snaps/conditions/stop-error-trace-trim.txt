@@ -18,7 +18,7 @@ Backtrace:
  14. | \-base::eval(expr, envir)
  15. |   \-base::eval(expr, envir)
  16. \-global f()
- 17.   \-global g()
- 18.     \-global h()
+ 17.   \-global g() at <filename>:1:6
+ 18.     \-global h() at <filename>:2:6
 Execution halted
 Ran 8/8 deferred expressions
