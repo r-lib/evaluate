@@ -2,6 +2,11 @@
 
 ## evaluate (development version)
 
+- [`evaluate()`](evaluate.r-lib.org/dev/reference/evaluate.md) now
+  captures output and plots produced by
+  [`on.exit()`](https://rdrr.io/r/base/on.exit.html) handlers when an
+  error occurs ([\#251](https://github.com/r-lib/evaluate/issues/251)).
+
 ## evaluate 1.0.5
 
 CRAN release: 2025-08-27
